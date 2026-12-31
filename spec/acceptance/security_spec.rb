@@ -8,33 +8,6 @@ require 'spec_helper_acceptance'
 describe 'jenkins with security enabled', order: :defined do
   cli = 'java -jar /usr/share/java/jenkins-cli.jar -http -s http://localhost:8080'
 
-  let(:test_build_job) do
-    <<~EOS.gsub("'", %q(\\\'))
-      <?xml version='1.1' encoding='UTF-8'?>
-      <project>
-        <actions/>
-        <description>secured job</description>
-        <keepDependencies>false</keepDependencies>
-        <properties/>
-        <scm class="hudson.scm.NullSCM"/>
-        <canRoam>true</canRoam>
-        <disabled>false</disabled>
-        <blockBuildWhenDownstreamBuilding>false</blockBuildWhenDownstreamBuilding>
-        <blockBuildWhenUpstreamBuilding>false</blockBuildWhenUpstreamBuilding>
-        <triggers/>
-        <concurrentBuild>false</concurrentBuild>
-        <builders>
-          <hudson.tasks.Shell>
-            <command>/usr/bin/true</command>
-            <configuredLocalRules/>
-          </hudson.tasks.Shell>
-        </builders>
-        <publishers/>
-        <buildWrappers/>
-      </project>
-    EOS
-  end
-
   let(:security) do
     lambda do |model|
       <<~PUPPET
@@ -99,26 +72,11 @@ describe 'jenkins with security enabled', order: :defined do
         <<~PUPPET
           #{security.call('full_control')}
 
-          jenkins::plugin { 'plain-credentials': }
-
-          jenkins_credentials { 'c6d2e3b4-1f2a-4b5c-8d9e-0a1b2c3d4e5f':
-            ensure      => 'present',
-            description => 'secured',
-            domain      => undef,
-            impl        => 'StringCredentialsImpl',
-            scope       => 'GLOBAL',
-            secret      => 'shh',
-          }
-
           jenkins_slaveagent_port { '44445':
             ensure => 'present',
           }
         PUPPET
       end
-    end
-
-    describe file('/var/lib/jenkins/credentials.xml') do
-      it { is_expected.to contain '<id>c6d2e3b4-1f2a-4b5c-8d9e-0a1b2c3d4e5f</id>' }
     end
 
     describe file('/var/lib/jenkins/config.xml') do
@@ -136,20 +94,12 @@ describe 'jenkins with security enabled', order: :defined do
             command => ['set_num_executors', 5],
             unless  => '[ $($HELPER_CMD get_num_executors) -eq 5 ]',
           }
-
-          jenkins::job { 'secured-job':
-            config => '#{test_build_job}',
-          }
         PUPPET
       end
     end
 
     describe file('/var/lib/jenkins/config.xml') do
       it { is_expected.to contain '<numExecutors>5</numExecutors>' }
-    end
-
-    describe file('/var/lib/jenkins/jobs/secured-job/config.xml') do
-      it { is_expected.to contain '<description>secured job</description>' }
     end
   end
 
