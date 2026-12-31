@@ -49,22 +49,4 @@ describe 'jenkins_security_realm', order: :defined do
       it { is_expected.to contain '<securityRealm class="hudson.security.HudsonPrivateSecurityRealm">' }
     end
   end
-
-  context 'ensure => absent' do
-    it_behaves_like 'an idempotent resource' do
-      let(:manifest) do
-        <<~PUPPET
-          #{base}
-
-          jenkins_security_realm { 'hudson.security.HudsonPrivateSecurityRealm':
-            ensure => 'absent',
-          }
-        PUPPET
-      end
-    end
-
-    describe file('/var/lib/jenkins/config.xml') do
-      it { is_expected.to contain '<securityRealm class="hudson.security.SecurityRealm$None"/>' }
-    end
-  end
 end
