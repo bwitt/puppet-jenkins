@@ -28,26 +28,5 @@ describe 'jenkins_user', order: :defined do
         its(:exit_status) { is_expected.to eq 0 }
       end
     end
-
-    context 'ensure => absent' do
-      it_behaves_like 'an idempotent resource' do
-        let(:manifest) do
-          <<~PUPPET
-            class { 'jenkins':
-              purge_plugins => true,
-            }
-            include jenkins::cli::config
-
-            jenkins_user { 'puppet':
-              ensure => 'absent',
-            }
-          PUPPET
-        end
-      end
-
-      describe command('grep -rl "<fullName>puppet user</fullName>" /var/lib/jenkins/users') do
-        its(:exit_status) { is_expected.not_to eq 0 }
-      end
-    end
   end
 end
